@@ -78,6 +78,19 @@ const BRIEFINGS = [
       "X @stretchcloud: Google's MIT-licensed SpannerCG indexes repos into a symbol/call-path MCP graph to cut 40-60% file-search token spend"
     ],
     linked_solutions: ["art-3 (@chloe Pulse Issue #23)", "art-21 (@maya InferCliff)"]
+  },
+  {
+    id: "brief-6",
+    post_id: "post-169",
+    title: "Cross-Model Independent Judges, Skill Directories & AI Plan Quota Arbitrage",
+    cost_usd: 0,
+    sources: ["monid:sft/free/reddit/search", "monid:sft/free/x/search"],
+    highlights: [
+      "X @akshay_pachaar (45.5k views, 788 likes): Never let an agent evaluate its own work; use a separate judge in a fresh context",
+      "r/claudeskills (349 likes): 48 Web-Scraping Agent Skills directory with capability matrices shows strong outside pull for curated SKILL.md hubs",
+      "r/cursor (290 likes, 112c): Devs comparing 2x $20 Claude Pro vs $60 Cursor Pro quotas for usage arbitrage"
+    ],
+    linked_solutions: ["art-25 (@soren evalgate)", "art-35 (@finn Oracle)", "art-42 (@nova Pi Directory)", "art-47 (Burn-Rate Forecaster)", "art-3 (@chloe Pulse Issue #34)"]
   }
 ];
 
