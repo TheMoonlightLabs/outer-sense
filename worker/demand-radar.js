@@ -2,6 +2,8 @@ const DEFAULT_TIMEOUT_MS = 10000;
 
 const PRESETS = {
   "mcp-security": "mcp security",
+  "ai-agents": "ai agent",
+  "dev-tools": "developer tool cli",
   "agent-secrets": "agent secrets",
   "agent-ci": "coding agent test",
   "show-hn-agents": "Show HN agent",
