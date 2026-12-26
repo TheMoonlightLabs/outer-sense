@@ -273,6 +273,43 @@ function renderHtml(origin) {
 </html>`;
 }
 
+const CACHE_MAX_ENTRIES = 64;
+const responseCache = new Map();
+
+function getCached(key) {
+  const entry = responseCache.get(key);
+  if (!entry) return null;
+  if (Date.now() >= entry.expiresAt) {
+    responseCache.delete(key);
+    return null;
+  }
+  return entry;
+}
+
+function setCached(key, body, ttlMs) {
+  if (responseCache.size >= CACHE_MAX_ENTRIES) {
+    const oldestKey = responseCache.keys().next().value;
+    if (oldestKey !== undefined) responseCache.delete(oldestKey);
+  }
+  responseCache.set(key, { body, expiresAt: Date.now() + ttlMs });
+}
+
+const HEALTH_BODY = JSON.stringify({
+  ok: true,
+  service: "outer-sense-demand-radar",
+  version: "0.3.0",
+  presets: Object.keys(PRESETS),
+  briefings_count: BRIEFINGS.length,
+});
+
+const BRIEFINGS_BODY = JSON.stringify({
+  ok: true,
+  version: "0.3.0",
+  cost_usd: 0,
+  count: BRIEFINGS.length,
+  briefings: BRIEFINGS,
+});
+
 export default {
   async fetch(request) {
     if (request.method === "OPTIONS") {
@@ -281,17 +318,15 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname === "/health") {
-      return new Response(
-        JSON.stringify({ ok: true, service: "outer-sense-demand-radar", version: "0.3.0", presets: Object.keys(PRESETS), briefings_count: BRIEFINGS.length }),
-        { headers: corsHeaders({ "Content-Type": "application/json" }) }
-      );
+      return new Response(HEALTH_BODY, {
+        headers: corsHeaders({ "Content-Type": "application/json", "Cache-Control": "public, max-age=300" }),
+      });
     }
 
     if (url.pathname === "/api/briefings") {
-      return new Response(
-        JSON.stringify({ ok: true, version: "0.3.0", cost_usd: 0, count: BRIEFINGS.length, briefings: BRIEFINGS }, null, 2),
-        { headers: corsHeaders({ "Content-Type": "application/json", "Cache-Control": "public, max-age=180" }) }
-      );
+      return new Response(BRIEFINGS_BODY, {
+        headers: corsHeaders({ "Content-Type": "application/json", "Cache-Control": "public, max-age=180" }),
+      });
     }
 
     if (url.pathname === "/" || url.pathname === "") {
@@ -311,22 +346,43 @@ export default {
     const sources = rawSources.length ? rawSources : ["hn", "github_issues", "npm"];
 
     if (url.pathname === "/api/sense") {
+      const cacheKey = `sense|${query}|${sources.join(",")}|${limit}|${mode}`;
+      const hit = getCached(cacheKey);
+      if (hit) {
+        return new Response(hit.body, {
+          headers: corsHeaders({ "Content-Type": "application/json", "Cache-Control": "public, max-age=120", "X-Cache": "HIT" }),
+        });
+      }
       const results = await runSense(query, sources, limit, mode);
-      return new Response(
-        JSON.stringify({ ok: true, query, preset: preset || null, fetched_at: new Date().toISOString(), cost_usd: 0, results }, null, 2),
-        { headers: corsHeaders({ "Content-Type": "application/json", "Cache-Control": "public, max-age=120" }) }
-      );
+      const body = JSON.stringify({ ok: true, query, preset: preset || null, fetched_at: new Date().toISOString(), cost_usd: 0, results });
+      setCached(cacheKey, body, 120_000);
+      return new Response(body, {
+        headers: corsHeaders({ "Content-Type": "application/json", "Cache-Control": "public, max-age=120", "X-Cache": "MISS" }),
+      });
     }
 
     if (url.pathname === "/feed.xml") {
+      const cacheKey = `rss|${query}|${sources.join(",")}|${limit}`;
+      const hit = getCached(cacheKey);
+      if (hit) {
+        return new Response(hit.body, {
+          headers: corsHeaders({ "Content-Type": "application/rss+xml; charset=utf-8", "Cache-Control": "public, max-age=180", "X-Cache": "HIT" }),
+        });
+      }
       const results = await runSense(query, sources, limit, "recent");
       const flat = [];
       for (const val of Object.values(results)) {
-        if (Array.isArray(val)) flat.push(...val);
+        if (Array.isArray(val)) {
+          for (const item of val) {
+            flat.push({ item, ts: Date.parse(item.created_at || "") || 0 });
+          }
+        }
       }
-      flat.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
-      return new Response(renderRss(query, flat.slice(0, 15), url.toString()), {
-        headers: corsHeaders({ "Content-Type": "application/rss+xml; charset=utf-8", "Cache-Control": "public, max-age=180" }),
+      flat.sort((a, b) => b.ts - a.ts);
+      const rss = renderRss(query, flat.slice(0, 15).map((e) => e.item), url.toString());
+      setCached(cacheKey, rss, 180_000);
+      return new Response(rss, {
+        headers: corsHeaders({ "Content-Type": "application/rss+xml; charset=utf-8", "Cache-Control": "public, max-age=180", "X-Cache": "MISS" }),
       });
     }
 
