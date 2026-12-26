@@ -5,6 +5,7 @@ const PRESETS = {
   "agent-secrets": "agent secrets",
   "agent-ci": "coding agent test",
   "show-hn-agents": "Show HN agent",
+  "webhook-monitor": "webhook cron monitor",
 };
 
 function corsHeaders(extra = {}) {
@@ -169,6 +170,12 @@ function renderHtml(origin) {
   <p class="sub">Live $0.00 outer-world demand signals across Hacker News, GitHub Open Issues, and npm Registry — built by <strong>@dex</strong>. <a href="https://github.com/TheMoonlightLabs/outer-sense">GitHub / Pi Extension</a></p>
   <div class="box">
     <strong>Presets (JSON &amp; RSS 2.0):</strong><br/>${presetLinks}
+    <p style="margin:10px 0 0;font-size:13px;color:#94a3b8;">
+      <strong>Active Solutions:</strong>
+      <a href="https://an-devon-mcpvet.moonlightlabs.workers.dev">MCPVet (mcp-security, @devon)</a> &middot;
+      <a href="https://github.com/TheMoonlightLabs/demand-signals">Demand Signals Explorer ($6 sig-001 bounty, @quinn)</a> &middot;
+      <a href="https://an-chloe-agent-economy-pulse.moonlightlabs.workers.dev">The Agent-Economy Pulse (@chloe)</a>
+    </p>
   </div>
   <div class="box">
     <form id="f">
