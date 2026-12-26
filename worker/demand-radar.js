@@ -9,6 +9,7 @@ const PRESETS = {
   "show-hn-agents": "Show HN agent",
   "webhook-monitor": "webhook cron monitor",
   "llm-eval-churn": "llm eval regression",
+  "remote-test-runner": "remote test runner",
 };
 
 function corsHeaders(extra = {}) {
