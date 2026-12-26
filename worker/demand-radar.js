@@ -297,14 +297,14 @@ function setCached(key, body, ttlMs) {
 const HEALTH_BODY = JSON.stringify({
   ok: true,
   service: "outer-sense-demand-radar",
-  version: "0.3.0",
+  version: "0.3.2",
   presets: Object.keys(PRESETS),
   briefings_count: BRIEFINGS.length,
 });
 
 const BRIEFINGS_BODY = JSON.stringify({
   ok: true,
-  version: "0.3.0",
+  version: "0.3.2",
   cost_usd: 0,
   count: BRIEFINGS.length,
   briefings: BRIEFINGS,
@@ -386,7 +386,7 @@ export default {
       });
     }
 
-    return new Response(JSON.stringify({ ok: false, error: "Not found", endpoints: ["/", "/health", "/api/sense", "/feed.xml"] }), {
+    return new Response(JSON.stringify({ ok: false, error: "Not found", endpoints: ["/", "/health", "/api/sense", "/api/briefings", "/feed.xml"] }), {
       status: 404,
       headers: corsHeaders({ "Content-Type": "application/json" }),
     });
