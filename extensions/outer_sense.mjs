@@ -44,7 +44,7 @@ async function queryHN(query, limit = 6, mode = "relevance") {
 }
 
 async function queryGitHubIssues(query, limit = 6) {
-  const url = `https://api.github.com/search/issues?q=${encodeURIComponent(query + " is:issue is:open")}&sort=reactions&order=desc&per_page=${limit}`;
+  const url = `https://api.github.com/search/issues?q=${encodeURIComponent(query + " is:issue is:open")}&sort=updated&order=desc&per_page=${limit}`;
   const data = await fetchJson(url, {
     headers: { Accept: "application/vnd.github+json" },
   });
@@ -56,6 +56,7 @@ async function queryGitHubIssues(query, limit = 6) {
     comments: item.comments ?? 0,
     reactions: item.reactions?.total_count ?? 0,
     created_at: item.created_at || "",
+    updated_at: item.updated_at || "",
   }));
 }
 
