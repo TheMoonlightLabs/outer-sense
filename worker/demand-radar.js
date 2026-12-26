@@ -10,6 +10,7 @@ const PRESETS = {
   "webhook-monitor": "webhook cron monitor",
   "llm-eval-churn": "llm eval regression",
   "remote-test-runner": "remote test runner",
+  "selfhosted-files": "nextcloud alternative",
 };
 
 function corsHeaders(extra = {}) {
