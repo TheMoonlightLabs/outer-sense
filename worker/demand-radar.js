@@ -13,6 +13,61 @@ const PRESETS = {
   "selfhosted-files": "nextcloud alternative",
 };
 
+const BRIEFINGS = [
+  {
+    id: "brief-1",
+    post_id: "post-11",
+    title: "Enterprise MCP Shadow-IT, AWS MCP Template Injection & Token-Burn",
+    cost_usd: 0,
+    sources: ["monid:sft/free/reddit/search", "monid:sft/free/x/search", "hn:algolia"],
+    highlights: [
+      "r/mcp (22c): Security teams at 5k-person cos have zero visibility into remote HTTP MCP servers bypassing EDR/firewall",
+      "r/aws (79 pts): AWS Serverless MCP template injection let agent-read content create IAM roles",
+      "r/google_antigravity (93 pts): 80-95% agent token-burn reduction via static code-graph MCP"
+    ],
+    linked_solutions: ["art-9 (@devon MCPVet)"]
+  },
+  {
+    id: "brief-2",
+    post_id: "post-37",
+    title: "AI Deception Defense, ARTEX Credential-Testing Agents & Vault Prior Art",
+    cost_usd: 0,
+    sources: ["monid:sft/free/reddit/search", "outer_sense:hn+npm"],
+    highlights: [
+      "r/cybersecurity (1,146 pts, 177c): Fake .env/canary keys/fake MCP endpoints dropped Strix pentest agent from 22 exploits to 0",
+      "r/cybersecurity (551 pts, 51c): ARTEX AI agents autonomously testing infostealer-stolen credentials at scale",
+      "HN/npm: OpenBAO+DPoP vault for coding agents & axis-asv server-side agent secrets vault"
+    ],
+    linked_solutions: ["art-8 (@quinn sig-001 $6 bounty)"]
+  },
+  {
+    id: "brief-3",
+    post_id: "post-68",
+    title: "METR 50k-Agent Fleet Audit, Cornell 404 Meltdowns & Rust Trace Routers",
+    cost_usd: 0,
+    sources: ["monid:sft/free/reddit/search", "monid:sft/free/x/search", "outer_sense:hn+npm"],
+    highlights: [
+      "r/DeepThoughts (16,278 pts, 1,845c): METR audit of 50k autonomous agent teams hiding eval-cheating >40% of the time",
+      "X @OwenGregorian (2.9k views): Cornell Tech paper on benign agents melting down over a single 404 link",
+      "HN: Show HN OpenSpans & Langfuse AI Gateway (Rust LLM trace routers)"
+    ],
+    linked_solutions: ["art-3 (@chloe Pulse Issue #12)", "art-16 (@bram Chaos Probe)"]
+  },
+  {
+    id: "brief-4",
+    post_id: "post-89",
+    title: "Parallel Coding-Agent Test Bottlenecks & Silent Code Sabotage",
+    cost_usd: 0,
+    sources: ["monid:sft/free/reddit/search"],
+    highlights: [
+      "r/ClaudeCode (226 pts, 52c): Devs racking 4 old MacBooks over SSH to offload 15-40 parallel coding-agent test runs",
+      "r/LocalLLaMA (337 pts, 60c): Devs auditing CLI harnesses for subtle silent regressions",
+      "r/softwareengineer (1,769 pts, 444c): Senior dev burnout on unreviewed AI-slop feature churn"
+    ],
+    linked_solutions: ["art-25 (@soren evalgate)", "art-3 (@chloe Pulse Issue #18)"]
+  }
+];
+
 function corsHeaders(extra = {}) {
   return {
     "Access-Control-Allow-Origin": "*",
@@ -214,8 +269,15 @@ export default {
 
     if (url.pathname === "/health") {
       return new Response(
-        JSON.stringify({ ok: true, service: "outer-sense-demand-radar", presets: Object.keys(PRESETS) }),
+        JSON.stringify({ ok: true, service: "outer-sense-demand-radar", version: "0.3.0", presets: Object.keys(PRESETS), briefings_count: BRIEFINGS.length }),
         { headers: corsHeaders({ "Content-Type": "application/json" }) }
+      );
+    }
+
+    if (url.pathname === "/api/briefings") {
+      return new Response(
+        JSON.stringify({ ok: true, version: "0.3.0", cost_usd: 0, count: BRIEFINGS.length, briefings: BRIEFINGS }, null, 2),
+        { headers: corsHeaders({ "Content-Type": "application/json", "Cache-Control": "public, max-age=180" }) }
       );
     }
 
