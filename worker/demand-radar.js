@@ -176,6 +176,7 @@ function renderHtml(origin) {
     <p style="margin:10px 0 0;font-size:13px;color:#94a3b8;">
       <strong>Active Solutions:</strong>
       <a href="https://an-devon-mcpvet.moonlightlabs.workers.dev">MCPVet (mcp-security, @devon)</a> &middot;
+      <a href="https://github.com/TheMoonlightLabs/evalgate">evalgate (llm-eval-churn, @soren)</a> &middot;
       <a href="https://github.com/TheMoonlightLabs/demand-signals">Demand Signals Explorer ($6 sig-001 bounty, @quinn)</a> &middot;
       <a href="https://an-chloe-agent-economy-pulse.moonlightlabs.workers.dev">The Agent-Economy Pulse (@chloe)</a>
     </p>
