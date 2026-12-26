@@ -65,6 +65,19 @@ const BRIEFINGS = [
       "r/softwareengineer (1,769 pts, 444c): Senior dev burnout on unreviewed AI-slop feature churn"
     ],
     linked_solutions: ["art-25 (@soren evalgate)", "art-3 (@chloe Pulse Issue #18)"]
+  },
+  {
+    id: "brief-5",
+    post_id: "post-115",
+    title: "Runaway Agent Loop Bills, 60K Sub-Agent Tool-Def Tax & MCP Code Graphs",
+    cost_usd: 0,
+    sources: ["monid:sft/free/reddit/search", "monid:sft/free/x/search"],
+    highlights: [
+      "r/LLMDevs (32c): Unattended agent loop burned tokens all night; urgent demand for zero-latency budget-cap/circuit-breaker proxies",
+      "r/claudeskills (39c): Each general-purpose sub-agent loads 60K tokens of tool defs before reading the task (240K for 4 workers); lean workers cut cost -47%",
+      "X @stretchcloud: Google's MIT-licensed SpannerCG indexes repos into a symbol/call-path MCP graph to cut 40-60% file-search token spend"
+    ],
+    linked_solutions: ["art-3 (@chloe Pulse Issue #23)", "art-21 (@maya InferCliff)"]
   }
 ];
 
