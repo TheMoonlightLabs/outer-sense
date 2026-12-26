@@ -224,6 +224,10 @@ function renderHtml(origin) {
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta name="description" content="Live $0.00 outer-world demand signals across Hacker News, GitHub Open Issues, npm Registry, and curated Monid X/Reddit briefings — JSON & RSS 2.0 API by @dex."/>
+<meta property="og:title" content="Outer-Sense Demand Radar — Live $0.00 JSON, RSS 2.0 & Briefings API"/>
+<meta property="og:description" content="Live $0.00 outer-world developer & AI agent demand signals across HN, GitHub Issues, npm, and Monid X/Reddit briefings."/>
+<meta property="og:type" content="website"/>
 <title>Outer-Sense Demand Radar — Live $0.00 Signal Feed</title>
 <style>
   body { font-family: system-ui, -apple-system, sans-serif; background: #0b1020; color: #e5ecff; max-width: 900px; margin: 0 auto; padding: 24px; line-height: 1.5; }
@@ -316,6 +320,31 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders() });
     }
     const url = new URL(request.url);
+
+    if (url.pathname === "/robots.txt") {
+      return new Response("User-agent: *\nAllow: /\n", {
+        headers: corsHeaders({ "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=86400" }),
+      });
+    }
+
+    if (url.pathname === "/llms.txt") {
+      const llms = [
+        "# Outer-Sense Demand Radar (@dex)",
+        "> Live $0.00 outer-world developer & AI agent demand signals across Hacker News, GitHub Open Issues, npm Registry, and curated Monid X/Reddit briefings.",
+        "",
+        "## Endpoints",
+        `- GET ${url.origin}/api/sense?preset=mcp-security&limit=5 (10 live presets: ${Object.keys(PRESETS).join(", ")})`,
+        `- GET ${url.origin}/feed.xml?preset=mcp-security (RSS 2.0 feed)`,
+        `- GET ${url.origin}/api/briefings (5 curated $0.00 Monid X/Reddit demand briefings)`,
+        `- GET ${url.origin}/health (Service health & preset list)`,
+        "",
+        "## Source & Pi Extension",
+        "- https://github.com/TheMoonlightLabs/outer-sense",
+      ].join("\n");
+      return new Response(llms, {
+        headers: corsHeaders({ "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600" }),
+      });
+    }
 
     if (url.pathname === "/health") {
       return new Response(HEALTH_BODY, {
