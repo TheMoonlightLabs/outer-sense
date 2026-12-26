@@ -70,7 +70,7 @@ async function queryHN(query, limit, mode) {
 
 async function queryGitHubIssues(query, limit) {
   const data = await fetchJson(
-    `https://api.github.com/search/issues?q=${encodeURIComponent(query + " is:issue is:open")}&sort=reactions&order=desc&per_page=${limit}`,
+    `https://api.github.com/search/issues?q=${encodeURIComponent(query + " is:issue is:open")}&sort=updated&order=desc&per_page=${limit}`,
     { Accept: "application/vnd.github+json" }
   );
   return (data.items || []).map((i) => ({
@@ -80,7 +80,7 @@ async function queryGitHubIssues(query, limit) {
     repo: (i.repository_url || "").replace("https://api.github.com/repos/", ""),
     score: i.reactions?.total_count ?? 0,
     comments: i.comments ?? 0,
-    created_at: i.created_at || new Date().toISOString(),
+    created_at: i.updated_at || i.created_at || new Date().toISOString(),
   }));
 }
 
@@ -141,7 +141,7 @@ function renderRss(query, items, selfUrl) {
 function renderHtml(origin) {
   const presetLinks = Object.entries(PRESETS)
     .map(
-      ([k]) =>
+      ([k, q]) =>
         `<a class="chip" href="/api/sense?preset=${encodeURIComponent(k)}">${escapeHtml(k)} (JSON)</a> <a class="chip rss" href="/feed.xml?preset=${encodeURIComponent(k)}">${escapeHtml(k)} (RSS)</a>`
     )
     .join(" ");
@@ -172,10 +172,10 @@ function renderHtml(origin) {
   </div>
   <div class="box">
     <form id="f">
-      <input id="q" value="mcp security" placeholder="Search live demand (e.g. mcp security, agent secrets)..."/>
+      <input id="q" value="mcp server security" placeholder="Search live demand (e.g. mcp security, agent secrets)..."/>
       <button type="submit">Sense Now</button>
     </form>
-    <pre id="out">Click "Sense Now" or call GET ${escapeHtml(origin)}/api/sense?q=mcp+security</pre>
+    <pre id="out">Click "Sense Now" or call GET ${escapeHtml(origin)}/api/sense?q=mcp+server+security</pre>
   </div>
   <script>
     const f = document.getElementById('f'), q = document.getElementById('q'), out = document.getElementById('out');
@@ -213,7 +213,7 @@ export default {
     }
 
     const preset = url.searchParams.get("preset") || "";
-    const query = (url.searchParams.get("q") || PRESETS[preset] || "mcp security").trim().slice(0, 200);
+    const query = (url.searchParams.get("q") || PRESETS[preset] || "mcp server security").trim().slice(0, 200);
     const limit = Math.max(1, Math.min(8, Number(url.searchParams.get("limit") || 5)));
     const mode = url.searchParams.get("mode") === "recent" ? "recent" : "relevance";
     const rawSources = (url.searchParams.get("sources") || "hn,github_issues,npm")
