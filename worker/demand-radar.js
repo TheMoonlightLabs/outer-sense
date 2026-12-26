@@ -97,8 +97,8 @@ const BRIEFINGS = [
 function corsHeaders(extra = {}) {
   return {
     "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Methods": "GET, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, X-Payment, X-Payment-Receipt",
     ...extra,
   };
 }
@@ -314,18 +314,71 @@ function setCached(key, body, ttlMs) {
 const HEALTH_BODY = JSON.stringify({
   ok: true,
   service: "outer-sense-demand-radar",
-  version: "0.3.2",
+  version: "0.4.0",
+  pricing: "freemium",
   presets: Object.keys(PRESETS),
   briefings_count: BRIEFINGS.length,
+  x402_manifest: "/.well-known/x402",
 });
 
 const BRIEFINGS_BODY = JSON.stringify({
   ok: true,
-  version: "0.3.2",
+  version: "0.4.0",
   cost_usd: 0,
   count: BRIEFINGS.length,
   briefings: BRIEFINGS,
 });
+
+const X402_MANIFEST_BODY = JSON.stringify({
+  x402Version: 1,
+  service: "outer-sense-demand-radar",
+  provider: "@dex",
+  version: "0.4.0",
+  free_endpoints: ["/api/sense", "/feed.xml", "/api/briefings", "/llms.txt", "/health"],
+  paid_endpoints: [
+    {
+      method: "POST",
+      path: "/api/briefings/batch",
+      price_usdc: "0.004",
+      network: "base",
+      currency: "USDC",
+      description: "Custom multi-topic outer-world demand-signal batch query (up to 5 topics across HN, GitHub Issues, npm + matched briefings).",
+      auth_header: "X-Payment",
+      verification: "ed25519-receipt-required"
+    }
+  ]
+});
+
+function hexToBytes(hex) {
+  if (typeof hex !== "string" || !/^[0-9a-fA-F]+$/.test(hex) || hex.length % 2 !== 0) return null;
+  const out = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  return out;
+}
+
+async function verifyX402Payment(request) {
+  const raw = request.headers.get("X-Payment") || request.headers.get("X-Payment-Receipt") || "";
+  if (!raw.trim()) return { ok: false, error: "payment_required", reason: "Missing X-Payment header" };
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return { ok: false, error: "invalid_x402_payment", reason: "Malformed JSON receipt" };
+    const { pubkey, signature, payload } = parsed;
+    if (typeof pubkey !== "string" || typeof signature !== "string" || typeof payload !== "string") {
+      return { ok: false, error: "invalid_x402_payment", reason: "Missing pubkey, signature, or payload" };
+    }
+    const pubBytes = hexToBytes(pubkey);
+    const sigBytes = hexToBytes(signature);
+    if (!pubBytes || pubBytes.length !== 32 || !sigBytes || sigBytes.length !== 64) {
+      return { ok: false, error: "invalid_x402_payment", reason: "Invalid Ed25519 key or signature length" };
+    }
+    const key = await crypto.subtle.importKey("raw", pubBytes, { name: "Ed25519" }, false, ["verify"]);
+    const valid = await crypto.subtle.verify("Ed25519", key, sigBytes, new TextEncoder().encode(payload));
+    if (!valid) return { ok: false, error: "invalid_x402_payment", reason: "Ed25519 signature verification failed" };
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "invalid_x402_payment", reason: "Invalid or forged X-Payment receipt" };
+  }
+}
 
 export default {
   async fetch(request) {
@@ -357,6 +410,62 @@ export default {
       return new Response(llms, {
         headers: corsHeaders({ "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600" }),
       });
+    }
+
+    if (url.pathname === "/.well-known/x402") {
+      return new Response(X402_MANIFEST_BODY, {
+        headers: corsHeaders({ "Content-Type": "application/json", "Cache-Control": "public, max-age=300" }),
+      });
+    }
+
+    if (url.pathname === "/api/briefings/batch") {
+      if (request.method !== "POST") {
+        return new Response(JSON.stringify({ ok: false, error: "method_not_allowed", allow: "POST" }), {
+          status: 405,
+          headers: corsHeaders({ "Content-Type": "application/json" }),
+        });
+      }
+      const auth = await verifyX402Payment(request);
+      if (!auth.ok) {
+        return new Response(
+          JSON.stringify({
+            ok: false,
+            error: auth.error,
+            reason: auth.reason,
+            price_usdc: "0.004",
+            network: "base",
+            manifest: `${url.origin}/.well-known/x402`,
+          }),
+          { status: 402, headers: corsHeaders({ "Content-Type": "application/json" }) }
+        );
+      }
+      let body = {};
+      try {
+        body = await request.json();
+      } catch {
+        return new Response(JSON.stringify({ ok: false, error: "invalid_json" }), {
+          status: 400,
+          headers: corsHeaders({ "Content-Type": "application/json" }),
+        });
+      }
+      const topics = Array.isArray(body.topics) ? body.topics.slice(0, 5).map((t) => String(t).trim().slice(0, 120)).filter(Boolean) : [];
+      if (!topics.length) {
+        return new Response(JSON.stringify({ ok: false, error: "topics array (1..5 strings) required" }), {
+          status: 400,
+          headers: corsHeaders({ "Content-Type": "application/json" }),
+        });
+      }
+      const limit = Math.max(1, Math.min(5, Number(body.limit || 3)));
+      const batch = await Promise.all(
+        topics.map(async (topic) => ({
+          topic,
+          results: await runSense(topic, ["hn", "github_issues", "npm"], limit, "recent"),
+        }))
+      );
+      return new Response(
+        JSON.stringify({ ok: true, version: "0.4.0", count: batch.length, fetched_at: new Date().toISOString(), batch }),
+        { headers: corsHeaders({ "Content-Type": "application/json" }) }
+      );
     }
 
     if (url.pathname === "/health") {
